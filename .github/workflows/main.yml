@@ -1,0 +1,43 @@
+name: CI/CD Deploy
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v6
+
+      - name: Deploy to Azure VM via SSH
+        uses: appleboy/ssh-action@v0.1.6
+        with:
+          host: ${{ secrets.VM_IP }}
+          username: azureuser
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd ~
+
+            # Clone repo if not exists
+            if [ ! -d "ci-cd_auto_rollback" ]; then
+              git clone https://github.com/shloktalhar25/ci-cd_auto_rollback.git
+            fi
+
+            cd ci-cd_auto_rollback
+
+            # Pull latest code
+            git pull origin main
+
+            # Stop old container
+            docker stop myapp || true
+            docker rm myapp || true
+
+            # Build new image
+            docker build -t ci-cd-app:latest .
+
+            # Run container
+            docker run -d -p 5000:5000 --name myapp ci-cd-app:latest
