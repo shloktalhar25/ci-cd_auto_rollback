@@ -57,13 +57,18 @@ jobs:
             if [ "$STATUS" != "200" ]; then
               echo "Health check failed. Rolling back..."
 
+              # Remove failed container
               docker rm -f myapp || true
 
-              if [ "$PREV_IMAGE" != "none" ]; then
+              # Validate previous image exists
+              if [ -n "$PREV_IMAGE" ] && [ "$PREV_IMAGE" != "none" ]; then
+                echo "Rolling back to previous image: $PREV_IMAGE"
+                
                 docker run -d -p 5000:5000 --name myapp $PREV_IMAGE
+                
                 echo "Rollback successful"
               else
-                echo "No previous version available"
+                echo "No valid previous version found. Skipping rollback."
               fi
 
               exit 1
