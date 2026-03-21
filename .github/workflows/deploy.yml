@@ -1,0 +1,55 @@
+name : CI/CD Pipeline
+
+# It tells GitHub: "Run this script every time someone 
+# pushes new code to the main branch." If you push to a different
+# branch (like feature-login), nothing will happen.
+on:
+  push:
+    branches:
+      - main
+
+
+# defining work to do
+
+jobs:
+  deploy:
+    runs-on : ubantu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3 
+
+
+# this triggers pipeline on every push
+# Downloads your repo into GitHub runner
+
+
+
+      - name: Deploy to Azure VM
+        uses: appleboy/ssh-action@v0.1.6
+        with:
+          host: ${{ secrets.VM_IP }}
+          username: azureuser
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd ~
+
+            # Clone repo if not exists
+            if [ ! -d "ci-cd_auto_rollback" ]; then
+              git clone https://github.com/shloktalhar25/ci-cd_auto_rollback.git
+            fi
+
+            cd ci-cd_auto_rollback
+
+            # Pull latest code
+            git pull origin main
+
+            # Stop old container
+            docker stop myapp || true
+            docker rm myapp || true
+
+            # Build new image
+            docker build -t ci-cd-app:latest .
+
+            # Run container
+            docker run -d -p 5000:5000 --name myapp ci-cd-app:latest
