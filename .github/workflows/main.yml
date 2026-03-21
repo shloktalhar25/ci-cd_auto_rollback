@@ -30,20 +30,23 @@ jobs:
 
             git pull origin main
 
-            # Force remove old container (strong fix)
+            # STEP 1: Capture previous image FIRST
+            PREV_IMAGE=$(docker ps -a --filter "name=myapp" --format "{{.Image}}" | head -n 1)
+
+            if [ -z "$PREV_IMAGE" ]; then
+              PREV_IMAGE="none"
+            fi
+
+            echo "Previous image: $PREV_IMAGE"
+
+            # STEP 2: Remove old container
             docker rm -f myapp || true
 
-            # Remove old image (optional but clean)
-            docker rmi ci-cd-app:latest || true
-
-            # Build new image
+            # STEP 3: Build new image
             NEW_IMAGE="ci-cd-app:${{ github.run_number }}"
             docker build -t $NEW_IMAGE .
 
-            # Stop old container
-            docker rm -f myapp || true
-
-            # Run new container
+            # STEP 4: Run new container
             docker run -d -p 5000:5000 --name myapp $NEW_IMAGE
 
             echo "Checking health..."
