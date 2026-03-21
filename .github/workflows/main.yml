@@ -22,19 +22,19 @@ jobs:
           script: |
             cd ~
 
-            # Clone repo if not exists
             if [ ! -d "ci-cd_auto_rollback" ]; then
               git clone https://github.com/shloktalhar25/ci-cd_auto_rollback.git
             fi
 
             cd ci-cd_auto_rollback
 
-            # Pull latest code
             git pull origin main
 
-            # Stop old container
-            docker stop myapp || true
-            docker rm myapp || true
+            # Force remove old container (strong fix)
+            docker rm -f myapp || true
+
+            # Remove old image (optional but clean)
+            docker rmi ci-cd-app:latest || true
 
             # Build new image
             docker build -t ci-cd-app:latest .
